@@ -11,7 +11,13 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch, RootState } from '../store/store';
-import { fetchTodos, addTodo, toggleTodo, deleteTodo } from '../store/todosSlice';
+import {
+  fetchTodos,
+  addTodo,
+  toggleTodo,
+  deleteTodo,
+  type Todo,
+} from '../store/todosSlice';
 
 type FilterKey = 'myDay' | 'important' | 'today' | 'yesterday' | 'hello';
 
@@ -32,7 +38,9 @@ export default function TodosScreen() {
 
   const filteredTodos = useMemo(() => {
     return items.filter((t) => {
-      const matchesSearch = t.title.toLowerCase().includes(search.trim().toLowerCase());
+      const matchesSearch = (t.title || '')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase());
       if (!matchesSearch) return false;
       if (activeFilter === 'important') return Boolean(starredIds[String(t.id)]);
       return true;
@@ -44,6 +52,14 @@ export default function TodosScreen() {
     if (!title) return;
     dispatch(addTodo(title));
     setNewTask('');
+  };
+
+  const handleToggle = (item: Todo) => {
+    dispatch(toggleTodo(item));
+  };
+
+  const handleDelete = (id: string | number) => {
+    dispatch(deleteTodo(id));
   };
 
   const titleMap: Record<FilterKey, string> = {
@@ -93,8 +109,12 @@ export default function TodosScreen() {
               style={[styles.navItem, active && styles.navItemActive]}
             >
               <Text style={styles.navIcon}>{icon}</Text>
-              <Text style={[styles.navLabel, active && styles.navLabelActive]}>{label}</Text>
-              {key === 'today' && <Text style={styles.countText}>{filteredTodos.length}</Text>}
+              <Text style={[styles.navLabel, active && styles.navLabelActive]}>
+                {label}
+              </Text>
+              {key === 'today' && (
+                <Text style={styles.countText}>{filteredTodos.length}</Text>
+              )}
             </TouchableOpacity>
           );
         })}
@@ -107,7 +127,9 @@ export default function TodosScreen() {
           <Text style={styles.moreDots}>•••</Text>
         </View>
 
-        {loading && <ActivityIndicator color="#7b83eb" style={{ marginVertical: 12 }} />}
+        {loading && (
+          <ActivityIndicator color="#7e86e8" style={{ marginVertical: 12 }} />
+        )}
         {error && <Text style={styles.errorText}>{error}</Text>}
 
         <FlatList
@@ -120,7 +142,7 @@ export default function TodosScreen() {
             return (
               <View style={styles.taskCard}>
                 <TouchableOpacity
-                  onPress={() => dispatch(toggleTodo(item))}
+                  onPress={() => handleToggle(item)}
                   style={[styles.circle, item.completed && styles.circleDone]}
                 />
                 <Text style={[styles.taskTitle, item.completed && styles.taskDone]}>
@@ -133,7 +155,7 @@ export default function TodosScreen() {
                 >
                   <Text style={styles.star}>{isStarred ? '★' : '☆'}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => dispatch(deleteTodo(item.id))}>
+                <TouchableOpacity onPress={() => handleDelete(item.id)}>
                   <Text style={styles.deleteText}>✕</Text>
                 </TouchableOpacity>
               </View>
@@ -171,7 +193,12 @@ const styles = StyleSheet.create({
     borderRightColor: '#262932',
     gap: 8,
   },
-  sidebarMobile: { width: '100%', borderRightWidth: 0, borderBottomWidth: 1, borderBottomColor: '#262932' },
+  sidebarMobile: {
+    width: '100%',
+    borderRightWidth: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: '#262932',
+  },
   profileBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   avatar: {
     width: 36,
@@ -208,9 +235,20 @@ const styles = StyleSheet.create({
   navLabelActive: { color: '#fff', fontWeight: '600' },
   countText: { color: '#9ca3af', fontSize: 12 },
   main: { flex: 1, padding: 24, justifyContent: 'space-between' },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 18,
+  },
   pageTitle: { color: '#7e86e8', fontSize: 28, fontWeight: '700' },
-  moreDots: { color: '#9ca3af', backgroundColor: '#23252a', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  moreDots: {
+    color: '#9ca3af',
+    backgroundColor: '#23252a',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
   taskCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -222,7 +260,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#2f323a',
   },
-  circle: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: '#b5bac4' },
+  circle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: '#b5bac4',
+  },
   circleDone: { backgroundColor: '#7e86e8', borderColor: '#7e86e8' },
   taskTitle: { color: '#f3f4f6', fontSize: 15, flex: 1 },
   taskDone: { textDecorationLine: 'line-through', color: '#8b909a' },
